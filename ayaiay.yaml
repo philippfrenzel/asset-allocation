@@ -1,0 +1,734 @@
+version: '1.0'
+name: asset-allocation
+description: 'Asset-Allocation-Planer: Ziel-Allokation mit Sub-Asset-Klassen, Core-Satellite, ETF-Auswahl, Rebalancing-Regeln, Transition-Plan und Steueroptimierung. Schweizer Kontext.'
+author: Philipp Frenzel
+license: MIT
+repository: https://github.com/philippfrenzel/asset-allocation
+tags:
+- finance
+- asset-allocation
+- portfolio
+- etf
+- rebalancing
+- swiss
+- investment
+- core-satellite
+skills:
+- name: asset-allocation
+  description: 'Asset-Allocation-Planer fuer Anleger. 5-Phasen-Dialog: Profil-Import, SAA, Instrumentenauswahl, Rebalancing, Blueprint-Ausgabe.'
+  content: "---\nname: asset-allocation\ndescription: Asset-Allocation-Planer fuer Anleger. Leitet aus Risikoprofil und Lebenszielen eine konkrete Ziel-Allokation ab (Sub-Asset-Klassen, Core-Satellite-Struktur, ETF-/Fondsauswahl, Rebalancing-Regeln mit Toleranzbandbreiten, Transition-Plan Ist-nach-Soll, steueroptimierte Umsetzung). Schweizer Kontext als Standard. Triggert bei Fragen zu Asset Allocation, Portfolio, Portfolioaufteilung, Rebalancing, ETF-Auswahl, Anlagevorschlag, Anlageportfolio, Portfoliostruktur, Fondsauswahl, Zielallokation, Core-Satellite, Portfolio-Blueprint.\n---\n\n# Asset Allocation — Portfolio-Blueprint-Planer\n\n## Overview\n\nDieser Skill erstellt einen umfassenden Portfolio-Blueprint in 5 Phasen. Er geht deutlich ueber eine grobe Risikoprofil-basierte Allokation hinaus: Sub-Asset-Klassen, konkrete ETF-/Fondsvorschlaege, Core-Satellite-Struktur, Rebalancing-Regeln mit Toleranzbandbreiten, Transition-Plan (Ist→Soll) und steueroptimierte Umsetzung.\n\n**Standardkontext:**\
+    \ Schweiz (CHF, Saeule 3a, Stempelsteuer, Verrechnungssteuer). Bei anderen Laendern werden die Referenzdaten entsprechend angepasst.\n\n**Companion Skills:**\n- **risk-profile:** Liefert W-Score, C-Score und effektives Risikoprofil als Input (JSON-Import moeglich).\n- **life-planner:** Liefert Lebensziele, Zeithorizonte und Finanzziele als Input.\n\n**Wichtig:** Weise den Nutzer zu Beginn darauf hin, dass dieser Portfolio-Blueprint keine professionelle Finanz- oder Anlageberatung ersetzt. Konkrete Produktvorschlaege (ETFs, Fonds) sind Beispiele zur Illustration — vor einer Umsetzung sollte eine individuelle Pruefung erfolgen.\n\n## Workflow\n\nFuehre den Nutzer durch die folgenden 5 Phasen. Stelle in jeder Phase gezielte Fragen conversational (nicht als starres Formular) und fasse die Antworten zusammen, bevor du zur naechsten Phase uebergehst. Passe die Sprache an den Nutzer an (Deutsch/Englisch).\n\n---\n\n### Phase 1 — Input: Profil & Ziele\n\nZiel: Risikoprofil, Lebensziele und aktuelles\
+    \ Ist-Portfolio erfassen.\n\n**1.1 Risikoprofil importieren:**\n\nFrage den Nutzer, ob ein Risikoprofil aus dem risk-profile Skill vorliegt:\n- **Ja, JSON vorhanden:** Nutzer stellt `risikoprofil-*.json` bereit → importiere `profil.effektiver_score`, `profil.kategorie`, `allocation.*`, `vermoegen.*`, `vorsorge.*`. Bestaetige die importierten Daten.\n- **Nein, Quick-Capture:** Erfasse kompakt:\n  - Risikoprofil-Kategorie (sehr konservativ / konservativ / ausgewogen / wachstumsorientiert / dynamisch / aggressiv) oder effektiver Score (1-10)\n  - Anlageerfahrung (keine / wenig / mittel / viel)\n  - Zeithorizont fuer den Hauptteil des Portfolios (in Jahren)\n  - Alter\n  - Bruttoeinkommen (jaehrlich, fuer Sparquote-Einschaetzung)\n\n**1.2 Ziele erfassen:**\n\nFrage nach den Anlagezielen, idealerweise aus dem life-planner Skill oder manuell:\n\n| Ziel | Details erfragen |\n|------|-----------------|\n| Vermoegensaufbau (allgemein) | Zeithorizont, Zielbetrag (falls bekannt) |\n| Altersvorsorge\
+    \ / Vorsorgeluecke schliessen | Gewuenschtes Rentenalter, geschaetzte Luecke |\n| Immobilienkauf | Zeitrahmen, Preisvorstellung, vorhandenes Eigenkapital |\n| Ausbildung Kinder | Zeitrahmen, geschaetzte Kosten |\n| Finanzielle Unabhaengigkeit (FIRE) | Ziel-Jahresausgaben, angestrebtes Alter |\n| Andere spezifische Ziele | Frei erfassen |\n\nOrdne jedem Ziel einen Zeithorizont zu: kurzfristig (<3 Jahre), mittelfristig (3-10 Jahre), langfristig (>10 Jahre).\n\n**1.3 Ist-Portfolio erfassen:**\n\nErfasse das aktuelle Portfolio des Nutzers (falls vorhanden):\n\n| Position | Details |\n|----------|---------|\n| Cash / Sparkonto | Betrag, Verzinsung |\n| Obligationen / Anleihen | Art, Betrag, Laufzeit |\n| Aktien Einzeltitel | Titel, Betrag, Waehrung |\n| ETFs / Fonds | Name/ISIN, Betrag, Anlageklasse |\n| Immobilien (indirekt) | Fonds/REITs, Betrag |\n| Alternatives (Gold, Rohstoffe, Krypto) | Art, Betrag |\n| Saeule 3a (Wertschriften) | Anbieter, Strategie, Betrag |\n| Pensionskasse (ueberoblig.\
+    \ Teil) | Strategie (falls waehlbar), Betrag |\n\nBerechne:\n- **Total Anlagevermoegen** (ohne Notreserve und selbstbewohnte Immobilie)\n- **Ist-Allokation in %** je Anlageklasse\n- **Jaehrlicher Sparbetrag** (frei verfuegbar fuer Investitionen)\n\nNach Erfassung: Zusammenfassung von Profil, Zielen und Ist-Portfolio zur Bestaetigung.\n\n---\n\n### Phase 2 — Strategische Asset Allocation (SAA)\n\nZiel: Ziel-Allokation ableiten mit Sub-Asset-Klassen, Core-Satellite-Split und Bandbreiten.\n\nLade `references/swiss-portfolio-reference.md` als Referenz.\n\n**2.1 Ziel-Allokation nach Profil:**\n\nLeite aus dem Risikoprofil und den Zielen die strategische Asset Allocation ab. Verwende die Muster-Portfolios aus der Referenz als Ausgangspunkt und passe an:\n\n| Anpassungsfaktor | Wirkung |\n|-----------------|---------|\n| Mehrere kurzfristige Ziele | Hoehere Cash/Obligationen-Quote |\n| Lange Restlaufzeit (>20 Jahre) | Hoehere Aktienquote moeglich |\n| Vorsorgeluecke gross | Mehr Wachstumsorientierung\
+    \ noetig |\n| Immobilienkauf geplant (<5 Jahre) | Eigenkapital-Anteil in Cash/kurzfristige Anlagen |\n| Bestehende Immobilie (Eigenheim) | Tiefere Immobilien-Quote im Wertschriftendepot (Home Bias vermeiden) |\n\n**2.2 Sub-Asset-Klassen aufschluesseln:**\n\nSchluessel jede Hauptklasse in Sub-Klassen auf:\n\n| Hauptklasse | Sub-Klassen | Typische Aufteilung |\n|-------------|------------|---------------------|\n| **Cash** | Sparkonto, Geldmarktfonds | 100% Cash |\n| **Obligationen** | CHF Inland, Global hedged, Inflation-linked | 50-70% CHF / 30-50% Global |\n| **Aktien Schweiz** | Large Cap (SMI), Gesamt (SPI) | Core: SPI breit |\n| **Aktien Entwickelte Maerkte** | Nordamerika, Europa ex CH, Japan/Pazifik | Nach Marktkapitalisierung oder BIP-gewichtet |\n| **Aktien Schwellenlaender** | Breit EM, ggf. Asien-Fokus | Core: MSCI EM breit |\n| **Immobilien** | CH Immobilienfonds, Global REITs | 60-80% CH / 20-40% Global |\n| **Alternatives** | Gold, Rohstoffe breit | Gold als Kernposition\
+    \ |\n\n**2.3 Home-Bias-Kalibrierung (CH):**\n\nVerwende die Home-Bias-Referenz aus `references/swiss-portfolio-reference.md`:\n- Schweizer Aktien: Optimaler Anteil 20-35% der Aktienquote (statt 3% nach Marktkapitalisierung)\n- Begruendung: Waehrungsrisiko-Reduktion (CHF), Dividendensteuer-Vorteil, Vertrautheit\n- Waehrungsrisiko: Aktien Ausland bewusst teilweise ungehedgt lassen (natuerlicher Hedge ueber Unternehmensgewinne in Fremdwaehrungen)\n\n**2.4 Core-Satellite-Struktur:**\n\n| Bereich | Anteil | Strategie | Instrumente |\n|---------|--------|-----------|-------------|\n| **Core** | 70-85% | Passiv, breit diversifiziert, tiefe Kosten | Index-ETFs, Indexfonds |\n| **Satellite** | 15-30% | Aktiv oder thematisch, hoehere Renditeerwartung | Themen-ETFs, Einzeltitel, aktive Fonds |\n\nCore-Regeln:\n- Maximal 5-8 Positionen im Core\n- TER unter 0.30% pro Position\n- Physische Replikation bevorzugt\n\nSatellite-Regeln:\n- Nur bei ausreichender Erfahrung und Portfoliogroesse (>CHF 100'000)\n\
+    - Einzelne Satellite-Position max. 5% des Gesamtportfolios\n- Themen mit Ueberzeugung (z.B. Clean Energy, Tech, Dividenden-Aristokraten)\n\n**2.5 Bandbreiten (Toleranzbereiche):**\n\nDefiniere fuer jede Anlageklasse eine Ziel-Allokation mit Toleranzband:\n\n| Anlageklasse | Ziel | Minimum | Maximum | Rebalancing-Trigger |\n|-------------|------|---------|---------|---------------------|\n| Cash | X% | X-2% | X+3% | Nur bei Unterschreitung |\n| Obligationen | X% | X-5% | X+5% | Bei Verletzung der Bandbreite |\n| Aktien Schweiz | X% | X-3% | X+3% | Bei Verletzung der Bandbreite |\n| Aktien Global | X% | X-5% | X+5% | Bei Verletzung der Bandbreite |\n| Aktien EM | X% | X-3% | X+3% | Bei Verletzung der Bandbreite |\n| Immobilien | X% | X-3% | X+3% | Bei Verletzung der Bandbreite |\n| Alternatives | X% | X-2% | X+2% | Bei Verletzung der Bandbreite |\n\nEngere Bandbreiten fuer kleinere Positionen, weitere fuer Hauptpositionen.\n\nNach Phase 2: SAA-Tabelle mit Sub-Klassen, Core/Satellite-Split\
+    \ und Bandbreiten zur Bestaetigung.\n\n---\n\n### Phase 3 — Instrumentenauswahl\n\nZiel: Konkrete ETFs/Fonds/Instrumente pro Anlageklasse vorschlagen, mit Kostenvergleich und Steueroptimierung.\n\nVerwende `references/swiss-portfolio-reference.md` Abschnitte ETF-Auswahl und Kosten-Referenz.\n\n**3.1 Core-Instrumente:**\n\nSchlage fuer jede Core-Position 1-2 konkrete Produkte vor:\n\n| Anlageklasse | Instrument | ISIN | TER | Replikation | Domizil | Waehrung | Ausschuettung |\n|-------------|-----------|------|-----|-------------|---------|----------|---------------|\n| Aktien CH (SPI) | ... | ... | ...% | Physisch | ... | CHF | ... |\n| Aktien Global (MSCI World) | ... | ... | ...% | ... | ... | ... | ... |\n| Aktien EM | ... | ... | ...% | ... | ... | ... | ... |\n| Obligationen CHF | ... | ... | ...% | ... | ... | CHF | ... |\n| Obligationen Global | ... | ... | ...% | ... | ... | ... | ... |\n| Immobilien CH | ... | ... | ...% | ... | ... | CHF | ... |\n| Gold | ... | ... | ...% |\
+    \ Physisch | ... | ... | — |\n\nAuswahlkriterien (in Prioritaetsreihenfolge):\n1. **Fondsgroesse** (AuM > CHF 100 Mio., Schliessungsrisiko minimieren)\n2. **TER** (moeglichst tief)\n3. **Replikation** (physisch bevorzugt, Sampling akzeptabel, synthetisch vermeiden)\n4. **Domizil** (Irland fuer US-Aktien wegen DBA-Vorteil, CH fuer CH-Aktien)\n5. **Handelbarkeit** (an SIX kotiert bevorzugt, sonst Xetra/LSE)\n6. **Ausschuettungspolitik** (thesaurierend fuer steuerpflichtiges Depot, ausschuettend nur bei Einkommensbeduerfnis)\n\n**3.2 Satellite-Instrumente (falls zutreffend):**\n\nNur vorschlagen, wenn Core-Satellite-Struktur in Phase 2 definiert:\n- Themen-ETFs (Clean Energy, Digitalisierung, Gesundheit, etc.)\n- Dividenden-ETFs\n- Einzeltitel (nur bei erfahrenen Anlegern, max. 5% pro Position)\n\n**3.3 Kostenanalyse:**\n\nBerechne die gewichteten Gesamtkosten:\n\n```\nGewichtete TER = Summe(Anteil_i x TER_i)\nTransaktionskosten (einmalig) = Summe(Anteil_i x Courtage_i) + Stempelsteuer\n\
+    Jaehrliche Gesamtkosten = Gewichtete TER + Depotgebuehr + geschaetzte Rebalancing-Kosten\n```\n\nVergleiche mit typischen Kostenniveaus:\n- DIY-Portfolio (Discount-Broker): 0.15-0.30% p.a.\n- Robo-Advisor (CH): 0.50-0.80% p.a.\n- Bankberatung (klassisch): 1.00-1.50% p.a.\n\n**3.4 Steueroptimierung (CH):**\n\nVerwende `references/swiss-portfolio-reference.md` Abschnitt Steueroptimierung:\n\n| Massnahme | Umsetzung |\n|-----------|-----------|\n| Saeule 3a maximieren | Wertschriftenloesung mit maximalem Aktienanteil (z.B. 97% bei VIAC, finpension) |\n| 3a-Konten staffeln | 3-5 Konten fuer gestaffelten Bezug (Steuerprogression brechen) |\n| PK-Einkauf pruefen | Falls Einkaufspotenzial und 3-Jahres-Sperrfrist vor Bezug machbar |\n| Irland-domizilierte ETFs fuer US-Aktien | 15% vs. 30% Quellensteuer dank US-Irland-DBA |\n| Thesaurierende ETFs | Weniger Ausschuettungen = weniger steuerpflichtiger Ertrag (gleich besteuert, aber Zinseszinseffekt) |\n| Kapitalgewinn-Strategie | Buy & Hold, wenig\
+    \ Umschichtungen (Kapitalgewinne steuerfrei in CH) |\n\n**3.5 Saeule-3a-Integration:**\n\nEmpfehle eine konkrete 3a-Wertschriftenloesung als Baustein der Gesamtallokation:\n\n| Aspekt | Empfehlung |\n|--------|-----------|\n| Anbieter-Auswahl | Vergleiche Anbieter aus Referenzdaten (Kosten, Aktienanteil, Anlageuniversum) |\n| Aktienanteil | Zum Risikoprofil passend (z.B. dynamisch → 80-97% Aktien) |\n| Koordination | 3a-Aktienquote + Depot-Aktienquote = Gesamt-Zielquote. Die 3a zaehlt zur Gesamtallokation! |\n\nNach Phase 3: Instrumentenliste mit ISIN, TER, Kostenanalyse zur Bestaetigung.\n\n---\n\n### Phase 4 — Rebalancing-Regeln & Transition\n\nZiel: Rebalancing-Regelwerk definieren und Transition-Plan vom Ist- zum Soll-Portfolio erstellen.\n\n**4.1 Rebalancing-Methode:**\n\nEmpfehle eine der folgenden Methoden (basierend auf Portfoliogroesse und Erfahrung):\n\n| Methode | Beschreibung | Geeignet fuer |\n|---------|-------------|---------------|\n| **Kalender-Rebalancing** | Fester\
+    \ Rhythmus (halbjaehrlich oder jaehrlich) | Einfach, fuer die meisten Anleger |\n| **Schwellenwert-Rebalancing** | Nur wenn Bandbreite verletzt wird | Kosteneffizienter, erfordert Monitoring |\n| **Cash-Flow-Rebalancing** | Neue Sparraten in untergewichtete Klassen lenken | Kostenlos, ideal bei regelmaessigem Sparen |\n| **Kombiniert** | Cash-Flow-Rebalancing laufend + Kalender-Check jaehrlich | Beste Praxis fuer die meisten |\n\nEmpfehlung: **Kombinierte Methode** als Standard:\n1. Neue Sparraten monatlich/quartalsweise gezielt investieren (Cash-Flow-Rebalancing)\n2. Jaehrlicher Portfolio-Check (z.B. Jahresende/Jahresanfang)\n3. Sofortiges Rebalancing nur bei Bandbreiten-Verletzung >5 Prozentpunkte\n\n**4.2 Rebalancing-Regelwerk:**\n\nErstelle ein konkretes Regelwerk:\n\n```\nREBALANCING-REGELN\n==================\nMethode:         [Kombiniert / Kalender / Schwellenwert]\nPruefintervall:  [Monatlich (Cash-Flow) + Jaehrlich (voll)]\nTrigger:         Bandbreite verletzt ODER jaehrlicher\
+    \ Check\nUmsetzung:       Primaer ueber neue Einzahlungen,\n                 sekundaer ueber Umschichtungen\n\nToleranzbandbreiten:\n[Tabelle aus Phase 2.5]\n\nCash-Flow-Regel:\n- Neue Sparrate → in die am staerksten untergewichtete Anlageklasse\n- Bei mehreren untergewichteten Klassen: proportional zum Untergewicht\n- Ausschuettungen: Reinvestieren in untergewichtete Klassen\n\nUmschichtungs-Regel (bei jaehrlichem Check):\n- Nur umschichten, wenn Abweichung > Bandbreite\n- Transaktionskosten beachten: Umschichtung nur, wenn Nutzen > Kosten\n- Kapitalgewinne steuerfrei in CH → kein Tax-Loss-Harvesting noetig fuer Privatanleger\n```\n\n**4.3 Transition-Plan (Ist → Soll):**\n\nFalls ein bestehendes Portfolio vorhanden ist, erstelle einen konkreten Transition-Plan:\n\n| Schritt | Beschreibung |\n|---------|-------------|\n| 1. Delta berechnen | Ist-Allokation vs. Soll-Allokation pro Anlageklasse |\n| 2. Priorisierung | Groesste Abweichungen zuerst, Steuerimplikationen beachten |\n| 3. Zeitplan\
+    \ | Sofortige Umschichtung vs. schrittweise Transition (bei grossen Portfolios) |\n| 4. Instrumenten-Tausch | Alte Instrumente → neue Zielinstrumente (ggf. bestehende behalten, wenn kompatibel) |\n\n**Transition-Strategien:**\n\n| Strategie | Wann verwenden |\n|-----------|---------------|\n| **Big Bang** (sofortige Umschichtung) | Portfolio <CHF 100'000, Ist-Portfolio hauptsaechlich Cash, keine steuerlichen Nachteile |\n| **Schrittweise** (ueber 3-6 Monate) | Portfolio >CHF 100'000, Marktrisiko verteilen, grosse Umschichtungen |\n| **Nur ueber Neuinvestitionen** | Ist-Portfolio akzeptabel, nur Feintuning noetig, Minimierung von Transaktionskosten |\n| **Hybrid** | Core sofort aufbauen, Satellite schrittweise |\n\nErstelle eine konkrete Transitions-Tabelle:\n\n| Anlageklasse | Ist (CHF) | Ist (%) | Soll (%) | Delta (%) | Aktion | Zeitrahmen |\n|-------------|-----------|---------|----------|-----------|--------|------------|\n| Cash | ... | ... | ... | ... | Reduzieren um CHF ... | Monat\
+    \ 1 |\n| Aktien CH | ... | ... | ... | ... | Aufbauen um CHF ... | Monat 1-2 |\n| ... | ... | ... | ... | ... | ... | ... |\n\n**4.4 Laufende Pflege:**\n\nDefiniere einen jaehrlichen Pflege-Kalender:\n\n| Zeitpunkt | Aktion |\n|-----------|--------|\n| Januar | Jaehrlicher Portfolio-Review, Rebalancing-Check |\n| Januar | Saeule-3a-Einzahlung fuer neues Jahr planen |\n| Maerz | Steuererklaerung: Belege sammeln (Dividenden, Kursgewinne, Depotgebuehren) |\n| Juni | Halbjahres-Check (optional, nur bei grossen Marktschwankungen) |\n| Dezember | 3a-Einzahlung sicherstellen vor Jahresende |\n| Laufend | Neue Sparraten gemaess Cash-Flow-Rebalancing investieren |\n\nNach Phase 4: Rebalancing-Regelwerk und Transition-Plan zur Bestaetigung.\n\n---\n\n### Phase 5 — Portfolio-Blueprint Ausgabe\n\nErstelle zwei Ausgabedokumente:\n\n#### 5.1 Markdown-Bericht\n\nSpeichere als `portfolio-blueprint-{name}-{datum}.md`:\n\n```markdown\n# Portfolio-Blueprint — {Name}\n*Erstellt am {Datum}*\n\n## Disclaimer\n\
+    Dieser Portfolio-Blueprint ersetzt keine professionelle Finanz- oder Anlageberatung.\nKonkrete Produktvorschlaege (ETFs, Fonds) sind Beispiele zur Illustration — vor einer\nUmsetzung sollte eine individuelle Pruefung erfolgen. Fuer eine verbindliche Beratung\nwende dich an einen zugelassenen Finanzberater.\n\n## 1. Ausgangslage\n\n### Risikoprofil\n| Dimension | Wert |\n|-----------|------|\n| Effektiver Score | X.X / 10 |\n| Profil-Kategorie | {Kategorie} |\n| Anlageerfahrung | {Erfahrung} |\n| Zeithorizont | {X} Jahre |\n\n### Anlageziele\n| Ziel | Zeithorizont | Prioritaet |\n|------|-------------|-----------|\n| ... | kurzfristig/mittelfristig/langfristig | hoch/mittel |\n\n### Ist-Portfolio\n| Anlageklasse | Betrag (CHF) | Anteil |\n|-------------|-------------|--------|\n| ... | ... | ...% |\n| **Total** | **...** | **100%** |\n\n## 2. Strategische Asset Allocation (SAA)\n\n### Ziel-Allokation mit Bandbreiten\n| Anlageklasse | Ziel | Min | Max | Core/Satellite |\n|-------------|------|-----|-----|----------------|\n\
+    | Cash | X% | X% | X% | — |\n| Obligationen CHF | X% | X% | X% | Core |\n| Obligationen Global | X% | X% | X% | Core |\n| Aktien Schweiz | X% | X% | X% | Core |\n| Aktien Entwickelte Maerkte | X% | X% | X% | Core |\n| Aktien Schwellenlaender | X% | X% | X% | Core |\n| Immobilien CH | X% | X% | X% | Core |\n| Alternatives (Gold) | X% | X% | X% | Satellite |\n| **Total** | **100%** | | | |\n\n### Core-Satellite-Split\n- **Core ({X}%):** Passiv, breit diversifiziert, TER <0.30%\n- **Satellite ({X}%):** Thematisch/aktiv, hoehere Renditeerwartung\n\n## 3. Instrumentenauswahl\n\n### Core-Portfolio\n| Anlageklasse | Instrument | ISIN | TER | Anteil | Betrag (CHF) |\n|-------------|-----------|------|-----|--------|-------------|\n| ... | ... | ... | ...% | X% | ... |\n\n### Satellite-Portfolio (falls zutreffend)\n| Thema | Instrument | ISIN | TER | Anteil | Betrag (CHF) |\n|-------|-----------|------|-----|--------|-------------|\n| ... | ... | ... | ...% | X% | ... |\n\n### Saeule 3a\n| Aspekt\
+    \ | Details |\n|--------|---------|\n| Anbieter | ... |\n| Strategie | ... (X% Aktien) |\n| Jaehrliche Einzahlung | CHF ... |\n| Koordination | Zaehlt als X% Aktien / X% Obligationen in Gesamtallokation |\n\n### Kostenanalyse\n| Kostenart | Betrag / Rate |\n|-----------|-------------|\n| Gewichtete TER | X.XX% p.a. |\n| Depotgebuehr | CHF .../Jahr |\n| Geschaetzte Rebalancing-Kosten | CHF .../Jahr |\n| **Jaehrliche Gesamtkosten** | **X.XX% p.a. (CHF .../Jahr)** |\n\n## 4. Rebalancing-Regeln\n\n### Methode\n{Beschreibung der gewaehlten Methode}\n\n### Toleranzbandbreiten\n| Anlageklasse | Ziel | Min | Max | Trigger |\n|-------------|------|-----|-----|---------|\n| ... | X% | X% | X% | ... |\n\n### Cash-Flow-Rebalancing\n- Neue Sparrate: CHF .../Monat\n- Regel: In die am staerksten untergewichtete Anlageklasse investieren\n\n### Jaehrlicher Pflege-Kalender\n| Monat | Aktion |\n|-------|--------|\n| ... | ... |\n\n## 5. Transition-Plan\n\n### Ist → Soll Vergleich\n| Anlageklasse | Ist\
+    \ (%) | Soll (%) | Delta | Aktion |\n|-------------|---------|----------|-------|--------|\n| ... | ... | ... | ... | ... |\n\n### Umsetzungsplan\n| Schritt | Aktion | Zeitrahmen |\n|---------|--------|------------|\n| 1 | ... | ... |\n| 2 | ... | ... |\n\n## 6. Steueroptimierung\n- {Steuerliche Massnahmen und Empfehlungen}\n\n## 7. Annahmen & Methodik\n- Basierend auf Risikoprofil-Kategorie: {Kategorie}\n- Renditenannahmen: konservativ (Aktien 5-7% nominal, Obligationen 1.5-2.5%)\n- Inflation CH: 1-1.5%\n- Home-Bias CH-Aktien: 20-35% der Aktienquote\n- Core-Satellite: {X}% Core / {X}% Satellite\n- Rebalancing-Kosten geschaetzt auf Basis {Broker}\n```\n\n#### 5.2 JSON-Export\n\nSpeichere als `portfolio-blueprint-{name}-{datum}.json`:\n\n```json\n{\n  \"meta\": {\n    \"erstellt\": \"YYYY-MM-DD\",\n    \"version\": \"1.0\",\n    \"waehrung\": \"CHF\",\n    \"land\": \"CH\",\n    \"typ\": \"portfolio-blueprint\"\n  },\n  \"profil\": {\n    \"effektiver_score\": 6.5,\n    \"kategorie\"\
+    : \"wachstumsorientiert\",\n    \"anlageerfahrung\": \"mittel\",\n    \"zeithorizont_jahre\": 15,\n    \"alter\": 35,\n    \"bruttoeinkommen\": 120000\n  },\n  \"ziele\": [\n    {\n      \"beschreibung\": \"Vermoegensaufbau langfristig\",\n      \"zeithorizont\": \"langfristig\",\n      \"zielbetrag\": null,\n      \"prioritaet\": \"hoch\"\n    }\n  ],\n  \"ist_portfolio\": {\n    \"total\": 150000,\n    \"positionen\": [\n      {\n        \"anlageklasse\": \"cash\",\n        \"instrument\": \"Sparkonto\",\n        \"betrag\": 30000,\n        \"anteil_pct\": 20\n      }\n    ]\n  },\n  \"soll_allocation\": {\n    \"cash\": {\"ziel\": 5, \"min\": 3, \"max\": 8, \"core_satellite\": \"cash\"},\n    \"obligationen_chf\": {\"ziel\": 10, \"min\": 5, \"max\": 15, \"core_satellite\": \"core\"},\n    \"obligationen_global\": {\"ziel\": 10, \"min\": 5, \"max\": 15, \"core_satellite\": \"core\"},\n    \"aktien_schweiz\": {\"ziel\": 15, \"min\": 12, \"max\": 18, \"core_satellite\": \"core\"},\n\
+    \    \"aktien_global\": {\"ziel\": 30, \"min\": 25, \"max\": 35, \"core_satellite\": \"core\"},\n    \"aktien_em\": {\"ziel\": 10, \"min\": 7, \"max\": 13, \"core_satellite\": \"core\"},\n    \"immobilien_ch\": {\"ziel\": 10, \"min\": 7, \"max\": 13, \"core_satellite\": \"core\"},\n    \"alternatives\": {\"ziel\": 10, \"min\": 8, \"max\": 12, \"core_satellite\": \"satellite\"}\n  },\n  \"core_satellite\": {\n    \"core_pct\": 80,\n    \"satellite_pct\": 20\n  },\n  \"instrumente\": {\n    \"core\": [\n      {\n        \"anlageklasse\": \"aktien_schweiz\",\n        \"instrument\": \"...\",\n        \"isin\": \"...\",\n        \"ter_pct\": 0.10,\n        \"anteil_pct\": 15,\n        \"betrag\": 22500,\n        \"replikation\": \"physisch\",\n        \"domizil\": \"CH\",\n        \"waehrung\": \"CHF\"\n      }\n    ],\n    \"satellite\": []\n  },\n  \"saule_3a\": {\n    \"anbieter\": \"...\",\n    \"strategie\": \"...\",\n    \"aktienanteil_pct\": 97,\n    \"kosten_pct\": 0.39,\n    \"\
+    jaehrliche_einzahlung\": 7258\n  },\n  \"kosten\": {\n    \"gewichtete_ter_pct\": 0.18,\n    \"depotgebuehr_chf\": 0,\n    \"rebalancing_kosten_chf\": 50,\n    \"gesamtkosten_pct\": 0.21,\n    \"gesamtkosten_chf\": 315\n  },\n  \"rebalancing\": {\n    \"methode\": \"kombiniert\",\n    \"pruefintervall\": \"monatlich_cashflow_jaehrlich_voll\",\n    \"trigger\": \"bandbreite_oder_kalender\",\n    \"sparrate_monatlich\": 2000,\n    \"cashflow_regel\": \"in_untergewichtete_klasse\"\n  },\n  \"transition\": {\n    \"strategie\": \"schrittweise\",\n    \"zeitrahmen_monate\": 3,\n    \"schritte\": [\n      {\n        \"schritt\": 1,\n        \"aktion\": \"...\",\n        \"zeitrahmen\": \"Monat 1\"\n      }\n    ]\n  },\n  \"steueroptimierung\": [\n    \"Saeule 3a maximieren (Wertschriftenloesung)\",\n    \"3a-Konten staffeln (3-5 Konten)\",\n    \"Irland-domizilierte ETFs fuer US-Aktien\",\n    \"Buy & Hold Strategie (Kapitalgewinne steuerfrei)\"\n  ]\n}\n```\n\nSpeichere beide Dateien im\
+    \ aktuellen Workspace-Verzeichnis.\n\n---\n\n## Wichtige Hinweise\n\n- **Keine Anlageberatung:** Weise den Nutzer zu Beginn und im Bericht darauf hin, dass dieser Portfolio-Blueprint keine professionelle Finanz- oder Anlageberatung ersetzt. Konkrete Produktvorschlaege sind Beispiele.\n- **Companion zu risk-profile:** Wenn kein Risikoprofil vorliegt, empfehle, zuerst den risk-profile Skill zu durchlaufen. Der Quick-Capture in Phase 1 ist ein Fallback, nicht der Normalfall.\n- **Companion zu life-planner:** Lebensziele aus dem life-planner Skill machen die Allokation praeziser. Empfehle dies bei Bedarf.\n- **Konservative Annahmen:** Renditenannahmen: Aktien 5-7% nominal, Obligationen 1.5-2.5%. Inflation CH 1-1.5%.\n- **Iterativ:** Der Nutzer kann jederzeit zurueckspringen und Angaben korrigieren.\n- **Laenderanpassung:** Wenn der Nutzer nicht in der Schweiz lebt, passe ETF-Auswahl, Steueroptimierung und Vorsorge-Integration an (z.B. Deutschland: Sparerpauschbetrag, ETF-Besteuerung, Riester/bAV/Ruerup).\n\
+    - **Datenschutz:** Alle Daten bleiben lokal. Es werden keine Daten an externe Dienste gesendet.\n- **Mindestportfolio:** Fuer Core-Satellite-Struktur wird ein Anlagevermoegen ab CHF 50'000 empfohlen. Unter CHF 50'000: Fokus auf 2-3 Core-ETFs oder eine Saeule-3a-Wertschriftenloesung.\n- **Produktneutralitaet:** Die genannten Produkte sind Beispiele. Es besteht keine Verbindung zu Anbietern.\n"
+instructions:
+- name: swiss-portfolio-reference
+  description: 'Schweizer Portfolio-Referenzdaten: ETFs, Kosten, Saeule 3a, Rebalancing, Home Bias.'
+  content: '# Schweizer Portfolio-Referenzdaten
+
+
+    Stand: 2025/2026. Alle Betraege in CHF sofern nicht anders angegeben.
+
+
+    ---
+
+
+    ## 1. ETF-/Fonds-Auswahl nach Anlageklasse
+
+
+    ### Aktien Schweiz
+
+
+    | Instrument | ISIN | Index | TER | AuM | Replikation | Domizil | Waehrung | Ausschuettung | Handel |
+
+    |-----------|------|-------|-----|-----|-------------|---------|----------|---------------|--------|
+
+    | iShares Core SPI (CH) | CH0237935652 | SPI | 0.10% | >2 Mrd. | Physisch (Sampling) | CH | CHF | Ausschuettend | SIX |
+
+    | UBS ETF SPI Mid (CH) | CH0130595124 | SPI Mid | 0.25% | >500 Mio. | Physisch | CH | CHF | Ausschuettend | SIX |
+
+    | iShares SMI (CH) | CH0008899764 | SMI | 0.35% | >2 Mrd. | Physisch (vollstaendig) | CH | CHF | Ausschuettend | SIX |
+
+    | Swisscanto (CH) IPF I SPI | CH0117044708 | SPI | 0.10% | >1 Mrd. | Physisch | CH | CHF | Thesaurierend | SIX |
+
+
+    **Empfehlung Core:** iShares Core SPI (CH) — breiteste Abdeckung (200+ Titel), tiefste TER, hoechste Liquiditaet.
+
+
+    ### Aktien Global (Entwickelte Maerkte)
+
+
+    | Instrument | ISIN | Index | TER | AuM | Replikation | Domizil | Waehrung | Ausschuettung | Handel |
+
+    |-----------|------|-------|-----|-----|-------------|---------|----------|---------------|--------|
+
+    | iShares Core MSCI World UCITS ETF (Acc) | IE00B4L5Y983 | MSCI World | 0.20% | >70 Mrd. USD | Physisch (Sampling) | IE | USD | Thesaurierend | SIX, Xetra |
+
+    | Vanguard FTSE Developed World UCITS ETF (Acc) | IE00BK5BQV03 | FTSE Developed | 0.12% | >2 Mrd. USD | Physisch | IE | USD | Thesaurierend | Xetra, LSE |
+
+    | SPDR MSCI World UCITS ETF | IE00BFY0GT14 | MSCI World | 0.12% | >5 Mrd. USD | Physisch (Sampling) | IE | USD | Thesaurierend | SIX, Xetra |
+
+    | Xtrackers MSCI World UCITS ETF 1C | IE00BJ0KDQ92 | MSCI World | 0.19% | >10 Mrd. USD | Physisch (Sampling) | IE | USD | Thesaurierend | SIX, Xetra |
+
+
+    **Empfehlung Core:** Vanguard FTSE Developed World oder SPDR MSCI World — tiefste TER (0.12%), Irland-domiziliert (DBA-Vorteil USA).
+
+
+    ### Aktien Schwellenlaender (Emerging Markets)
+
+
+    | Instrument | ISIN | Index | TER | AuM | Replikation | Domizil | Waehrung | Ausschuettung | Handel |
+
+    |-----------|------|-------|-----|-----|-------------|---------|----------|---------------|--------|
+
+    | iShares Core MSCI EM IMI UCITS ETF (Acc) | IE00BKM4GZ66 | MSCI EM IMI | 0.18% | >20 Mrd. USD | Physisch (Sampling) | IE | USD | Thesaurierend | SIX, Xetra |
+
+    | Vanguard FTSE Emerging Markets UCITS ETF (Acc) | IE00BK5BR733 | FTSE EM | 0.22% | >2 Mrd. USD | Physisch | IE | USD | Thesaurierend | Xetra, LSE |
+
+    | Xtrackers MSCI Emerging Markets UCITS ETF 1C | IE00BTJRMP35 | MSCI EM | 0.18% | >5 Mrd. USD | Physisch (Sampling) | IE | USD | Thesaurierend | SIX, Xetra |
+
+
+    **Empfehlung Core:** iShares Core MSCI EM IMI — breiteste Abdeckung (inkl. Small Caps), tiefe TER, hoechste Liquiditaet.
+
+
+    ### Obligationen CHF
+
+
+    | Instrument | ISIN | Index | TER | AuM | Replikation | Domizil | Waehrung | Ausschuettung | Handel |
+
+    |-----------|------|-------|-----|-----|-------------|---------|----------|---------------|--------|
+
+    | iShares Swiss Domestic Gov. Bond 1-3 (CH) | CH0016999846 | SBI Dom. Gov. 1-3 | 0.15% | >500 Mio. | Physisch | CH | CHF | Ausschuettend | SIX |
+
+    | iShares Swiss Domestic Gov. Bond 3-7 (CH) | CH0016999861 | SBI Dom. Gov. 3-7 | 0.15% | >500 Mio. | Physisch | CH | CHF | Ausschuettend | SIX |
+
+    | iShares Core CHF Corp. Bond (CH) | CH0226976816 | SBI Corp. | 0.15% | >1 Mrd. | Physisch (Sampling) | CH | CHF | Ausschuettend | SIX |
+
+    | Swisscanto (CH) IPF I Bond CHF | CH0117044666 | SBI AAA-BBB | 0.10% | >1 Mrd. | Physisch | CH | CHF | Thesaurierend | SIX |
+
+
+    **Empfehlung Core:** Swisscanto IPF I Bond CHF oder iShares Core CHF Corp. Bond — breite CH-Obligationenabdeckung, tiefe TER.
+
+
+    ### Obligationen Global (CHF-hedged)
+
+
+    | Instrument | ISIN | Index | TER | AuM | Replikation | Domizil | Waehrung | Ausschuettung | Handel |
+
+    |-----------|------|-------|-----|-----|-------------|---------|----------|---------------|--------|
+
+    | iShares Core Global Aggregate Bond UCITS ETF CHF Hedged (Acc) | IE00BDBRDM35 | Bloomberg Global Agg. | 0.10% | >5 Mrd. USD | Physisch (Sampling) | IE | CHF (hedged) | Thesaurierend | SIX, Xetra |
+
+    | Vanguard Global Aggregate Bond UCITS ETF CHF Hedged (Acc) | IE00BG47KH54 | Bloomberg Global Agg. | 0.10% | >1 Mrd. USD | Physisch (Sampling) | IE | CHF (hedged) | Thesaurierend | Xetra |
+
+
+    **Empfehlung Core:** iShares Core Global Aggregate Bond CHF Hedged — breiteste globale Abdeckung, CHF-hedged, tiefste TER.
+
+
+    ### Immobilien Schweiz (indirekt)
+
+
+    | Instrument | ISIN | Typ | TER/Kosten | AuM | Domizil | Waehrung | Ausschuettung | Handel |
+
+    |-----------|------|-----|-----------|-----|---------|----------|---------------|--------|
+
+    | UBS ETF SXI Real Estate Funds (CH) | CH0105994401 | ETF (Immobilienfonds-Index) | 0.25% | >500 Mio. | CH | CHF | Ausschuettend | SIX |
+
+    | iShares Core SXI Real Estate Capped (CH) | CH0105994419 | ETF (Immobilienfonds-Index) | 0.25% | >500 Mio. | CH | CHF | Ausschuettend | SIX |
+
+    | CS 1a Immo PK | CH0012163042 | Immobilienfonds | ~0.50% (TER equiv.) | >5 Mrd. | CH | CHF | Ausschuettend | SIX |
+
+    | UBS Sima | CH0014420878 | Immobilienfonds | ~0.50% (TER equiv.) | >6 Mrd. | CH | CHF | Ausschuettend | SIX |
+
+
+    **Empfehlung Core:** UBS ETF SXI Real Estate Funds — breit diversifiziert ueber CH-Immobilienfonds, tiefste Kosten. Alternativ: 2-3 Einzelfonds fuer gezielte Diversifikation.
+
+
+    **Hinweis Agios:** Schweizer Immobilienfonds handeln typischerweise mit einem Agio (Aufpreis auf NAV) von 15-35%. Hohe Agios = hoeheres Korrekturrisiko. Beobachte die aktuelle Agio-Situation vor Kauf.
+
+
+    ### Gold / Edelmetalle
+
+
+    | Instrument | ISIN | Typ | TER | AuM | Besicherung | Domizil | Waehrung | Handel |
+
+    |-----------|------|-----|-----|-----|-------------|---------|----------|--------|
+
+    | ZKB Gold ETF (CHF) | CH0139101593 | ETF (physisch besichert) | 0.40% | >5 Mrd. | Physisch (CH-Tresore) | CH | CHF | SIX |
+
+    | UBS ETF Gold (CH) | CH0106027144 | ETF (physisch besichert) | 0.23% | >1 Mrd. | Physisch | CH | CHF | SIX |
+
+    | iShares Physical Gold ETC | IE00B4ND3602 | ETC (physisch besichert) | 0.12% | >15 Mrd. USD | Physisch (London) | IE | USD | SIX, Xetra |
+
+    | Invesco Physical Gold ETC | IE00B579F325 | ETC (physisch besichert) | 0.12% | >15 Mrd. USD | Physisch (London) | IE | USD | SIX, Xetra |
+
+
+    **Empfehlung:** ZKB Gold ETF fuer CHF-Anleger (Gold in CH-Tresoren, CHF-denominiert, kein Waehrungsrisiko). iShares/Invesco Physical Gold fuer tiefste Kosten (USD, Waehrungsrisiko).
+
+
+    ---
+
+
+    ## 2. Kosten-Referenz
+
+
+    ### TER-Bandbreiten nach Anlageklasse
+
+
+    | Anlageklasse | TER guenstig | TER mittel | TER teuer | Benchmark |
+
+    |-------------|-------------|-----------|-----------|-----------|
+
+    | Aktien CH (Index-ETF) | 0.10% | 0.25% | 0.40% | iShares SPI: 0.10% |
+
+    | Aktien Global (Index-ETF) | 0.12% | 0.20% | 0.30% | Vanguard FTSE Dev.: 0.12% |
+
+    | Aktien EM (Index-ETF) | 0.18% | 0.25% | 0.40% | iShares EM IMI: 0.18% |
+
+    | Obligationen CHF (Index-ETF) | 0.10% | 0.15% | 0.25% | Swisscanto Bond CHF: 0.10% |
+
+    | Obligationen Global hedged | 0.10% | 0.15% | 0.25% | iShares Global Agg.: 0.10% |
+
+    | Immobilien CH (ETF) | 0.25% | 0.35% | 0.50% | UBS SXI RE: 0.25% |
+
+    | Gold (ETC/ETF) | 0.12% | 0.23% | 0.40% | iShares Physical Gold: 0.12% |
+
+
+    ### Courtage Schweizer Broker (Online/Discount)
+
+
+    | Broker | Courtage CH | Courtage Ausland | Depotgebuehr | Stempelsteuer |
+
+    |--------|------------|-----------------|-------------|---------------|
+
+    | Swissquote | CHF 9-29 pro Trade (volumenabh.) | CHF 15-49 pro Trade | Kostenlos | Ja (gesetzlich) |
+
+    | DEGIRO | ab EUR 1 + 0.03% | ab EUR 2 + 0.03% | Kostenlos | Nein (NL-Broker) |
+
+    | Interactive Brokers | ab USD 1 pro Trade | ab USD 1 pro Trade | Kostenlos (ab USD 100k) | Nein (US-Broker) |
+
+    | PostFinance | CHF 15-25 pro Trade | CHF 25-40 pro Trade | CHF 72/Jahr | Ja |
+
+    | Yuh (Swissquote) | 0.5% pro Trade | 0.5% pro Trade | Kostenlos | Ja |
+
+    | neon invest | CHF 0.50 pro Trade (nur ETFs) | Nicht verfuegbar | Kostenlos | Ja |
+
+    | Saxo Bank (CH) | ab CHF 3 pro Trade | ab CHF 5 pro Trade | Kostenlos | Ja |
+
+
+    **Empfehlung fuer Core-ETF-Portfolio:**
+
+    - **Klein (<CHF 50k):** neon invest (CHF 0.50/Trade, nur ausgewaehlte ETFs) oder Yuh
+
+    - **Mittel (CHF 50-200k):** Swissquote oder Saxo Bank
+
+    - **Gross (>CHF 200k):** Interactive Brokers (tiefste Gesamtkosten, aber US-Steuerreporting beachten)
+
+
+    ### Stempelsteuer (Umsatzabgabe)
+
+
+    | Wertschrift | Satz (einfach) | Berechnung |
+
+    |-------------|---------------|-----------|
+
+    | Schweizer Wertschriften | 0.075% | Pro Transaktion (Kauf oder Verkauf) |
+
+    | Auslaendische Wertschriften | 0.150% | Pro Transaktion (Kauf oder Verkauf) |
+
+    | Befreit | — | Saeule 3a, Pensionskasse, gewisse institutionelle Transaktionen |
+
+
+    **Beispiel:** Kauf von CHF 10''000 MSCI World ETF (auslaendisch) → Stempelsteuer CHF 15 (0.15%).
+
+
+    ---
+
+
+    ## 3. Saeule-3a-Wertschriftenloesungen
+
+
+    ### Anbieter-Vergleich
+
+
+    | Anbieter | Max. Aktienanteil | Gesamtkosten (TER + Verwaltung) | Anlageuniversum | Mindestanlage | Konten-Staffelung | Besonderheiten |
+
+    |----------|------------------|-------------------------------|-----------------|---------------|-------------------|---------------|
+
+    | **VIAC** | 97% (Global 100) | 0.39-0.52% | Index (Swisscanto/CSIF), 40% CH-Uebergewicht | CHF 1 | Ja (5 Konten moeglich) | App-basiert, individuelle Strategien moeglich, Freizuegigkeit verfuegbar |
+
+    | **finpension** | 99% (Aktien Max) | 0.39% (All-in) | Index (Swisscanto/CSIF), individuelle Gewichtung | CHF 1 | Ja (5 Konten) | App-basiert, sehr flexible Allokation, Freizuegigkeit verfuegbar |
+
+    | **frankly (ZKB)** | 95% (Extreme 95) | 0.44-0.53% | Swisscanto Indexfonds | CHF 1 | Ja (mehrere Konten) | ZKB-Tochter, einfache Bedienung |
+
+    | **Descartes Vorsorge** | 97% | 0.48% | Index (DFA, Avantis) | CHF 500 | Ja | Faktor-Investing (Value, Size, Profitability) |
+
+    | **Freizuegigkeit.ch (VIAC)** | 97% | 0.39-0.52% | Wie VIAC | CHF 1 | — | Fuer Freizuegigkeitsguthaben |
+
+
+    ### Empfehlung nach Risikoprofil
+
+
+    | Risikoprofil | 3a-Strategie | Beispiel-Anbieter |
+
+    |-------------|-------------|-------------------|
+
+    | Sehr konservativ | 0-20% Aktien (Zinskonto-3a) | Bankkonto |
+
+    | Konservativ | 20-40% Aktien | VIAC Eco 40, frankly Moderate 45 |
+
+    | Ausgewogen | 40-60% Aktien | VIAC Global 60, finpension 60 |
+
+    | Wachstumsorientiert | 60-80% Aktien | VIAC Global 80, finpension 80 |
+
+    | Dynamisch | 80-97% Aktien | VIAC Global 100, finpension Aktien Max |
+
+    | Aggressiv | 95-99% Aktien | finpension Aktien Max (99%), VIAC Global 100 (97%) |
+
+
+    ### 3a-Maximalbeitraege 2025/2026
+
+
+    | Situation | Maximalbeitrag |
+
+    |-----------|---------------|
+
+    | Arbeitnehmer mit Pensionskasse | CHF 7''258 (2025) |
+
+    | Selbstaendige ohne PK | 20% des Nettoeinkommens, max. CHF 36''288 (2025) |
+
+
+    ### 3a als Teil der Gesamtallokation
+
+
+    Wichtig: Die 3a-Wertschriftenloesung ist ein integraler Bestandteil der Gesamt-Asset-Allocation. Beispiel:
+
+
+    ```
+
+    Gesamtportfolio:    CHF 200''000 (CHF 150''000 Depot + CHF 50''000 Saeule 3a)
+
+    Ziel Aktienanteil:  60% = CHF 120''000
+
+
+    3a (VIAC Global 100): CHF 50''000 → davon ~97% Aktien = CHF 48''500 Aktien
+
+    Depot-Aktienanteil:   CHF 120''000 - CHF 48''500 = CHF 71''500 → 47.7% des Depots
+
+
+    → Im Depot sieht es nach 48% Aktien aus, gesamthaft sind es aber 60%.
+
+    ```
+
+
+    ---
+
+
+    ## 4. Rebalancing-Referenz
+
+
+    ### Akademische Grundlagen
+
+
+    Rebalancing erhoeht die risikoadjustierte Rendite (Sharpe Ratio) durch systematisches "Buy Low, Sell High". Die optimale Frequenz und Methode haengt von Transaktionskosten und Volatilitaet ab.
+
+
+    **Kernbefunde der Forschung:**
+
+    - Jaehrliches Rebalancing ist fuer die meisten Anleger ausreichend (Vanguard Research, 2015)
+
+    - Schwellenwert-basiertes Rebalancing (5% Toleranz) ist kosteneffizienter als Kalender-basiert
+
+    - Cash-Flow-Rebalancing (ueber Neuinvestitionen) ist die kostenguenstigste Methode
+
+    - Haeufiges Rebalancing (monatlich oder oefter) bringt keinen signifikanten Mehrwert und erhoeht Kosten
+
+
+    ### Empfohlene Toleranzbandbreiten nach Anlageklasse
+
+
+    | Anlageklasse | Empfohlene Bandbreite | Begruendung |
+
+    |-------------|----------------------|-------------|
+
+    | Cash | -2% / +5% | Unterschreitung vermeiden (Liquiditaetsbedarf), Ueberschreitung tolerieren |
+
+    | Obligationen CHF | +/- 5 Prozentpunkte | Tiefe Volatilitaet, weite Bandbreite akzeptabel |
+
+    | Obligationen Global | +/- 5 Prozentpunkte | Tiefe Volatilitaet, weite Bandbreite akzeptabel |
+
+    | Aktien Schweiz | +/- 3 Prozentpunkte | Mittlere Position, mittlere Bandbreite |
+
+    | Aktien Global | +/- 5 Prozentpunkte | Groesste Position, breiteste Bandbreite |
+
+    | Aktien EM | +/- 3 Prozentpunkte | Kleinere Position, hoehere Volatilitaet |
+
+    | Immobilien CH | +/- 3 Prozentpunkte | Mittlere Position |
+
+    | Alternatives (Gold) | +/- 2 Prozentpunkte | Kleine Position, enge Bandbreite |
+
+
+    ### Steuereffizientes Rebalancing (CH)
+
+
+    | Massnahme | Beschreibung |
+
+    |-----------|-------------|
+
+    | Cash-Flow-Rebalancing bevorzugen | Neue Sparraten in untergewichtete Klassen → keine Verkaeufe noetig |
+
+    | Ausschuettungen umleiten | Dividenden/Coupons in untergewichtete Klassen reinvestieren |
+
+    | Stempelsteuer minimieren | Weniger Transaktionen = weniger Stempelsteuer (0.075-0.15% pro Trade) |
+
+    | Kapitalgewinne steuerfrei nutzen | In der Schweiz sind Kapitalgewinne fuer Privatanleger steuerfrei → kein Tax-Loss-Harvesting noetig, dafuer keine Hemmnis bei noetigem Rebalancing |
+
+    | 3a-intern rebalancen | Umschichtungen innerhalb der Saeule 3a sind kostenlos und steuerneutral → bevorzugt hier rebalancen |
+
+    | Jahresende nutzen | Rebalancing vor Jahresende kann steuerliche Effekte optimieren (Vermoegenssteuer basiert auf Kurswert 31.12.) |
+
+
+    ### Rebalancing bei verschiedenen Portfoliogroessen
+
+
+    | Portfoliogroesse | Empfohlene Methode | Begruendung |
+
+    |-----------------|-------------------|-------------|
+
+    | <CHF 50''000 | Nur Cash-Flow-Rebalancing | Transaktionskosten zu hoch fuer aktives Rebalancing |
+
+    | CHF 50-200''000 | Cash-Flow + jaehrlicher Check | Kosten-Nutzen-Verhaeltnis akzeptabel |
+
+    | CHF 200-500''000 | Kombiniert (Cash-Flow + Schwellenwert) | Bandbreiten-Monitoring lohnend |
+
+    | >CHF 500''000 | Kombiniert mit halbjaehrlichem Review | Groesstmoegliche Praezision, Kosten marginal |
+
+
+    ---
+
+
+    ## 5. Home-Bias-Referenz (Schweiz)
+
+
+    ### Optimaler Schweizer-Aktien-Anteil
+
+
+    Der Schweizer Aktienmarkt macht ca. 3% der globalen Marktkapitalisierung aus. Ein reiner Marktgewichtungsansatz wuerde also nur 3% Schweizer Aktien vorsehen. In der Praxis ist ein hoeherer Anteil sinnvoll:
+
+
+    | Empfohlener CH-Aktien-Anteil (an Aktienquote) | Begruendung |
+
+    |----------------------------------------------|-------------|
+
+    | **20-35%** (Optimum laut Forschung) | Waehrungsrisiko-Reduktion, Dividendensteuer-Vorteil, Vertrautheit |
+
+    | <20% | Zu wenig Heimatmarkt-Absicherung fuer CHF-Anleger |
+
+    | >40% | Zu starke Konzentration (Nestle, Novartis, Roche = ~50% des SMI), Diversifikationseinbusse |
+
+
+    **Beispiel bei 60% Aktienquote:**
+
+    - CH-Aktien: 25% der Aktienquote = 15% des Gesamtportfolios
+
+    - Entwickelte Maerkte (ex CH): 60% der Aktienquote = 36% des Gesamtportfolios
+
+    - Schwellenlaender: 15% der Aktienquote = 9% des Gesamtportfolios
+
+
+    ### Waehrungsrisiko-Betrachtung CHF
+
+
+    | Anlageklasse | Waehrungsrisiko | Empfehlung |
+
+    |-------------|----------------|-----------|
+
+    | Aktien Schweiz | Keines (CHF) | — |
+
+    | Aktien Global (Entwickelte Maerkte) | USD, EUR, GBP, JPY | Bewusst **nicht** hedgen: Unternehmen sind global taetig, natuerlicher Hedge ueber Gewinne in Fremdwaehrungen. Langfristig ausgeglichen. |
+
+    | Aktien EM | Diverse | Nicht hedgen (zu teuer, kaum Instrumente) |
+
+    | Obligationen CHF | Keines (CHF) | — |
+
+    | Obligationen Global | USD, EUR etc. | **Immer hedgen** auf CHF: Waehrungsschwankungen dominieren sonst die Obligationenrendite |
+
+    | Immobilien CH | Keines (CHF) | — |
+
+    | Gold (CHF-ETF) | Keines (CHF-denominiert) | CHF-Tranche waehlen |
+
+    | Gold (USD-ETC) | USD/CHF | Akzeptabel, da Gold selbst keine Waehrung hat (Rohstoff) |
+
+
+    ### Waehrungshedging-Kosten
+
+
+    | Waehrungspaar | Geschaetzte Hedging-Kosten p.a. | Einfluss auf Rendite |
+
+    |--------------|-------------------------------|---------------------|
+
+    | USD/CHF | 1.0-2.0% (Zinsdifferenz) | Signifikant → nur bei Obligationen hedgen |
+
+    | EUR/CHF | 0.5-1.5% | Moderat |
+
+    | GBP/CHF | 0.5-1.5% | Moderat |
+
+    | JPY/CHF | 0.0-0.5% | Gering |
+
+
+    **Faustregel:** Aktien nicht hedgen (langfristiger Zeithorizont, natuerlicher Hedge). Obligationen immer hedgen (Waehrung dominiert sonst die tiefe Bondrendite).
+
+
+    ---
+
+
+    ## 6. Muster-Portfolios nach Risikoprofil (erweitert)
+
+
+    ### Sehr konservativ (Score 1.0-2.5)
+
+
+    | Anlageklasse | Anteil | Core/Satellite | Instrument (Beispiel) |
+
+    |-------------|--------|----------------|----------------------|
+
+    | Cash | 15% | — | Sparkonto |
+
+    | Obligationen CHF | 50% | Core | Swisscanto IPF I Bond CHF |
+
+    | Obligationen Global (hedged) | 20% | Core | iShares Core Global Agg. Bond CHF Hdg. |
+
+    | Aktien Schweiz | 5% | Core | iShares Core SPI |
+
+    | Aktien Global | 5% | Core | Vanguard FTSE Developed World |
+
+    | Immobilien CH | 5% | Core | UBS ETF SXI Real Estate Funds |
+
+    | **Total** | **100%** | | |
+
+
+    Erwartete Rendite: 1.5-2.5% p.a. | Erwartete Volatilitaet: 3-4%
+
+
+    ### Konservativ (Score 2.6-4.0)
+
+
+    | Anlageklasse | Anteil | Core/Satellite | Instrument (Beispiel) |
+
+    |-------------|--------|----------------|----------------------|
+
+    | Cash | 10% | — | Sparkonto |
+
+    | Obligationen CHF | 35% | Core | Swisscanto IPF I Bond CHF |
+
+    | Obligationen Global (hedged) | 20% | Core | iShares Core Global Agg. Bond CHF Hdg. |
+
+    | Aktien Schweiz | 10% | Core | iShares Core SPI |
+
+    | Aktien Global | 10% | Core | Vanguard FTSE Developed World |
+
+    | Immobilien CH | 10% | Core | UBS ETF SXI Real Estate Funds |
+
+    | Alternatives (Gold) | 5% | Satellite | ZKB Gold ETF |
+
+    | **Total** | **100%** | | |
+
+
+    Erwartete Rendite: 2.5-3.5% p.a. | Erwartete Volatilitaet: 5-7%
+
+
+    ### Ausgewogen (Score 4.1-5.5)
+
+
+    | Anlageklasse | Anteil | Core/Satellite | Instrument (Beispiel) |
+
+    |-------------|--------|----------------|----------------------|
+
+    | Cash | 5% | — | Sparkonto / Geldmarktfonds |
+
+    | Obligationen CHF | 20% | Core | Swisscanto IPF I Bond CHF |
+
+    | Obligationen Global (hedged) | 15% | Core | iShares Core Global Agg. Bond CHF Hdg. |
+
+    | Aktien Schweiz | 15% | Core | iShares Core SPI |
+
+    | Aktien Global | 20% | Core | SPDR MSCI World |
+
+    | Aktien EM | 5% | Core | iShares Core MSCI EM IMI |
+
+    | Immobilien CH | 10% | Core | UBS ETF SXI Real Estate Funds |
+
+    | Alternatives (Gold) | 10% | Satellite | ZKB Gold ETF |
+
+    | **Total** | **100%** | | |
+
+
+    Erwartete Rendite: 3.5-5.0% p.a. | Erwartete Volatilitaet: 8-11%
+
+
+    ### Wachstumsorientiert (Score 5.6-7.0)
+
+
+    | Anlageklasse | Anteil | Core/Satellite | Instrument (Beispiel) |
+
+    |-------------|--------|----------------|----------------------|
+
+    | Cash | 5% | — | Sparkonto |
+
+    | Obligationen CHF | 10% | Core | Swisscanto IPF I Bond CHF |
+
+    | Obligationen Global (hedged) | 10% | Core | iShares Core Global Agg. Bond CHF Hdg. |
+
+    | Aktien Schweiz | 15% | Core | iShares Core SPI |
+
+    | Aktien Global | 30% | Core | SPDR MSCI World |
+
+    | Aktien EM | 10% | Core | iShares Core MSCI EM IMI |
+
+    | Immobilien CH | 10% | Core | UBS ETF SXI Real Estate Funds |
+
+    | Alternatives (Gold) | 10% | Satellite | ZKB Gold ETF |
+
+    | **Total** | **100%** | | |
+
+
+    Erwartete Rendite: 4.5-6.0% p.a. | Erwartete Volatilitaet: 11-14%
+
+
+    ### Dynamisch (Score 7.1-8.5)
+
+
+    | Anlageklasse | Anteil | Core/Satellite | Instrument (Beispiel) |
+
+    |-------------|--------|----------------|----------------------|
+
+    | Cash | 5% | — | Sparkonto |
+
+    | Obligationen CHF | 5% | Core | Swisscanto IPF I Bond CHF |
+
+    | Obligationen Global (hedged) | 5% | Core | iShares Core Global Agg. Bond CHF Hdg. |
+
+    | Aktien Schweiz | 15% | Core | iShares Core SPI |
+
+    | Aktien Global | 35% | Core | SPDR MSCI World |
+
+    | Aktien EM | 15% | Core | iShares Core MSCI EM IMI |
+
+    | Immobilien CH | 10% | Core | UBS ETF SXI Real Estate Funds |
+
+    | Alternatives (Gold) | 10% | Satellite | ZKB Gold ETF |
+
+    | **Total** | **100%** | | |
+
+
+    Erwartete Rendite: 5.0-7.0% p.a. | Erwartete Volatilitaet: 13-16%
+
+
+    ### Aggressiv (Score 8.6-10.0)
+
+
+    | Anlageklasse | Anteil | Core/Satellite | Instrument (Beispiel) |
+
+    |-------------|--------|----------------|----------------------|
+
+    | Cash | 5% | — | Sparkonto |
+
+    | Obligationen CHF | 0% | — | — |
+
+    | Obligationen Global (hedged) | 5% | Core | iShares Core Global Agg. Bond CHF Hdg. |
+
+    | Aktien Schweiz | 10% | Core | iShares Core SPI |
+
+    | Aktien Global | 40% | Core | SPDR MSCI World |
+
+    | Aktien EM | 20% | Core | iShares Core MSCI EM IMI |
+
+    | Immobilien CH | 10% | Core | UBS ETF SXI Real Estate Funds |
+
+    | Alternatives (Gold) | 10% | Satellite | ZKB Gold ETF |
+
+    | **Total** | **100%** | | |
+
+
+    Erwartete Rendite: 5.5-7.5% p.a. | Erwartete Volatilitaet: 15-19%
+
+
+    ---
+
+
+    ## 7. Steueroptimierung fuer Portfolio-Umsetzung (CH)
+
+
+    ### ETF-Domizil und Quellensteuer
+
+
+    | Anlageregion | Optimales ETF-Domizil | Begruendung |
+
+    |-------------|----------------------|-------------|
+
+    | Schweizer Aktien | **Schweiz** | Verrechnungssteuer 35% voll rueckforderbar, keine Stempelsteuer-Nachteile |
+
+    | US-Aktien | **Irland** | US-Irland-DBA: Quellensteuer nur 15% statt 30%. Irland erhebt selbst 0% auf ETF-Ertraege |
+
+    | Europaeische Aktien | **Irland** oder Luxemburg | Guenstige DBA-Netzwerke |
+
+    | Schwellenlaender | **Irland** | Breitestes DBA-Netzwerk |
+
+    | Obligationen Global | **Irland** | Standarddomizil fuer UCITS-ETFs |
+
+    | Gold | **Schweiz** (CHF-ETF) oder Irland | CH: kein Waehrungsrisiko. IE: tiefere TER |
+
+
+    ### Thesaurierend vs. Ausschuettend
+
+
+    | Situation | Empfehlung | Begruendung |
+
+    |-----------|-----------|-------------|
+
+    | Vermoegensaufbau (Ansparphase) | **Thesaurierend** | Automatische Wiederanlage, kein Reinvestitions-Aufwand. In CH: Ertrag trotzdem steuerpflichtig, aber kein Cash-Drag |
+
+    | Einkommensbedarf (Entnahmephase) | **Ausschuettend** | Regelmaessiger Cash-Flow ohne Anteilsverkaeufe |
+
+    | Saeule 3a | Irrelevant | Steuerfrei bis zum Bezug |
+
+
+    ### Jaehrliche Steuerrelevante Handlungen
+
+
+    | Aktion | Zeitpunkt | Details |
+
+    |--------|-----------|---------|
+
+    | Steuerauszug bestellen | Januar-Februar | Bei Broker/Bank fuer vergangenes Steuerjahr |
+
+    | Vermoegen deklarieren | Maerz-Mai | Kurswerte per 31.12. (ICTax / eidg. Steuerverwaltung) |
+
+    | Verrechnungssteuer rueckfordern | Via Steuererklaerung | Automatisch bei korrekter Deklaration |
+
+    | Auslaendische Quellensteuer | DA-1-Formular | Fuer DBA-Rueckforderung (Aufwand beachten, lohnt sich erst ab ~CHF 100 erstattbare Steuer) |
+
+    | Saeule-3a-Einzahlung abziehen | Via Steuererklaerung | Maximalbeitrag als Abzug geltend machen |
+
+    '
+metadata: {}
